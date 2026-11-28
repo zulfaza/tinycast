@@ -1,7 +1,8 @@
 enum SettingsTab: CaseIterable, Identifiable {
-    case general, customThemes, applications, systemSettings, systemActions, commands, quicklinks,
-        appleShortcuts, fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes,
-        calendar, emoji, dictation, ai, quickActions, extensions, permissions, backup, about
+    case general, customThemes, iCloudSync, applications, systemSettings, systemActions, commands,
+        quicklinks, appleShortcuts, fallbacks, clipboard, snippets, fileSearch, windowManagement,
+        navigation, notes, calendar, emoji, dictation, ai, quickActions, extensions, permissions, backup,
+        about
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -15,6 +16,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         switch self {
         case .general: "general"
         case .customThemes: "custom-themes"
+        case .iCloudSync: "icloud-sync"
         case .applications: "applications"
         case .systemSettings: "system-settings"
         case .systemActions: "system-actions"
@@ -44,6 +46,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         switch self {
         case .general: return String(localized: "General")
         case .customThemes: return String(localized: "Custom Themes")
+        case .iCloudSync: return String(localized: "iCloud Sync")
         case .applications: return String(localized: "Applications")
         case .systemSettings: return String(localized: "System Settings")
         case .systemActions: return String(localized: "System Actions")
@@ -73,6 +76,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         switch self {
         case .general: return "switch.2"
         case .customThemes: return "paintpalette.fill"
+        case .iCloudSync: return "icloud.fill"
         case .applications: return "square.grid.2x2.fill"
         case .systemSettings: return "gearshape.fill"
         case .systemActions: return "bolt.fill"
@@ -88,32 +92,31 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .snippets: return "curlybraces"
         case .navigation: return "arrow.left.arrow.right"
         case .windowManagement: return "macwindow"
-        case .clipboard: return "doc.on.clipboard.fill"
+        case .clipboard: return "list.clipboard.fill"
         case .emoji: return "face.smiling.inverse"
         case .calendar: return "calendar"
         case .extensions: return "puzzlepiece.extension.fill"
-        case .permissions: return "hand.raised.fill"
-        case .backup: return "clock.arrow.circlepath"
-        case .about: return "info"
+        case .permissions: return "lock.shield.fill"
+        case .backup: return "arrow.up.arrow.down.circle.fill"
+        case .about: return "info.circle.fill"
         }
     }
 
-    /// The tile behind the glyph, as System Settings colours each pane.
-    var tileTint: TileTint {
+    var tint: IconTint {
         switch self {
         case .general, .systemSettings, .fallbacks, .about: return .gray
-        case .customThemes, .dictation: return .pink
+        case .commands, .navigation: return .graphite
         case .permissions, .quicklinks, .fileSearch: return .blue
-        case .applications, .windowManagement: return .indigo
-        case .systemActions, .emoji: return .yellow
-        case .commands, .navigation: return .teal
-        case .appleShortcuts, .ai: return .purple
-        case .clipboard: return .brown
-        case .snippets, .quickActions: return .cyan
-        case .notes: return .orange
+        case .applications, .iCloudSync, .backup: return .cyan
+        case .windowManagement: return .mint
+        case .extensions: return .green
+        case .notes: return .yellow
+        case .systemActions, .emoji: return .orange
         case .calendar: return .red
-        case .extensions: return .mint
-        case .backup: return .green
+        case .customThemes, .appleShortcuts, .dictation: return .pink
+        case .ai: return .purple
+        case .clipboard, .quickActions: return .indigo
+        case .snippets: return .brown
         }
     }
 }
@@ -135,7 +138,7 @@ enum SettingsSection: CaseIterable, Identifiable {
 
     var tabs: [SettingsTab] {
         switch self {
-        case .general: return [.general, .customThemes, .permissions]
+        case .general: return [.general, .customThemes, .iCloudSync, .permissions]
         case .launcher:
             return [
                 .applications, .systemSettings, .systemActions, .commands, .quicklinks,
@@ -149,5 +152,22 @@ enum SettingsSection: CaseIterable, Identifiable {
             ]
         case .advanced: return [.backup, .about]
         }
+    }
+}
+
+/// By slug, the spelling saved links use, so a renamed case still decodes.
+extension SettingsTab: Codable {
+    init(from decoder: any Decoder) throws {
+        let slug = try decoder.singleValueContainer().decode(String.self)
+        guard let tab = Self(slug: slug) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Unknown tab \(slug)"))
+        }
+        self = tab
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(slug)
     }
 }

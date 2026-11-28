@@ -10,8 +10,16 @@ the signing identity itself is in [signing.md](signing.md).
 ./Scripts/build-dmg.sh 0.5.7      # -> build/Tinycast-0.5.7.dmg
 ```
 
-It builds a Release `Tinycast.app` signed with `Tinycast Self-Signed` and packs it with an
-`/Applications` symlink. Official per-channel releases are built by CI, below.
+It builds a Release `Tinycast.app` signed with `Tinycast Self-Signed` and packs it with
+`Scripts/make-dmg.sh`, which CI uses too. Official per-channel releases are built by CI, below.
+
+The DMG opens as a styled install window: the Applications folder on the left, the app on the right
+and an arrow between them. `make-dmg.sh` mounts a writable image, and `Scripts/dmg-layout.swift`
+draws the background and writes the volume's `.DS_Store` directly, so packaging never scripts
+Finder and runs the same on a headless runner. Finder picks the label colour from the pixels behind
+each name, so the light pills under the labels make it draw dark text. The `.DS_Store` bookmark to
+the background names the image's own volume, so the layout must happen on the mounted image, not
+on the staging folder.
 
 ## Signing & Gatekeeper
 
@@ -24,7 +32,7 @@ details in [signing.md](signing.md).
 
 Every release publishes two assets from one build: `Tinycast-<version>.dmg`, which people download by
 hand and which the cask installs, and `Tinycast-<version>.zip`, which the in-app updater installs. The
-zip is produced with `ditto -c -k --keepParent --sequesterRsrc` — the only zip that leaves the code
+zip is produced with `ditto -c -k --keepParent --sequesterRsrc`, the only zip that leaves the code
 signature verifiable, which matters because the updater refuses any bundle whose signature does not
 prove it is ours.
 
@@ -57,11 +65,11 @@ There is no CI workflow and no automated reviewer, so the whole bar in
 `.github/workflows/release.yml` builds and publishes a DMG from GitHub Actions, no local machine
 needed. Run it from the **Actions** tab (`Release` → **Run workflow**), select `main`, and pick:
 
-- **channel** — `beta` or `stable`. Each builds a distinct app (`Tinycast Beta.app` / `Tinycast.app`)
+- **channel**: `beta` or `stable`. Each builds a distinct app (`Tinycast Beta.app` / `Tinycast.app`)
   with its own bundle id, alongside the local `Tinycast Dev.app`. Beta gets an auto-incrementing
   `-beta.N` suffix (`N` = the Actions run number) so re-running never collides; stable ships the
   version as-is.
-- **version** — base semver, e.g. `0.2.0`.
+- **version**: base semver, e.g. `0.2.0`.
 
 Its first step is `Scripts/check-migrations.sh`: a migration that a stable release already shipped
 stops the run until it is deleted ([migrations.md](migrations.md)). The check reads tags and history,
@@ -92,6 +100,10 @@ the channel would install this build. The fork ships self-signed with no `.zip.s
 requirement. Upstream's Developer ID scripts (`package-release.sh`, `sign-update.swift`,
 `import-signing-identity.sh`) stay in `Scripts/` but no workflow runs them.
 
+The fork does not build with `TinycastCloud.entitlements`: a self-signed build gets no CloudKit
+container, so the workflow installs no provisioning profile and skips the CloudKit schema check, and
+iCloud Sync stays unavailable.
+
 Channel builds override `TINYCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
 The Dictation helper derives its own identifier with a `.dictation` suffix; signature verification
 checks that its bundle and signing identifiers agree and remain distinct from the main app.
@@ -99,21 +111,21 @@ checks that its bundle and signing identifiers agree and remain distinct from th
 ### Release notes
 
 `Scripts/release-notes.sh` composes the release body, and CI runs it just before `gh release create`.
-It is safe to run by hand against any tag — it only reads:
+It is safe to run by hand against any tag; it only reads:
 
 ```sh
 CHANNEL=beta TAG=v0.9.13-beta.61 ./Scripts/release-notes.sh /tmp/body.md /tmp/discord.md
 ```
 
 The changelog itself comes from GitHub's own release-notes API, which lists every merged PR with its
-author and number — so contributors are credited without anyone maintaining a `CHANGELOG.md`, and
+author and number, so contributors are credited without anyone maintaining a `CHANGELOG.md`, and
 without Conventional Commits. **Nothing is ever committed to this repo**: the tag is created
 server-side by `gh release create`, and no release, bot or version-bump commit exists.
 
 Two details the script exists for:
 
-- **The previous tag is picked per channel.** Beta and stable tags interleave on `main` — the same
-  commit can carry both — so "the previous release" is only ever right within one channel. A stable
+- **The previous tag is picked per channel.** Beta and stable tags interleave on `main` (the same
+  commit can carry both), so "the previous release" is only ever right within one channel. A stable
   release therefore spans every beta since the last stable.
 - **The body is split by `<!-- tinycast:install -->`.** Everything above it is the changelog;
   everything below is the install text, which only a download page needs. The website's changelog

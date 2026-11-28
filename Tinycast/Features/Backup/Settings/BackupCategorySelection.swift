@@ -34,7 +34,7 @@ struct BackupCategorySelection: View {
                     Toggle(isOn: included(category)) {
                         HStack(spacing: Theme.Spacing.sm) {
                             SettingsSymbolTile(
-                                symbol: category.descriptor.symbol, tint: category.tileTint)
+                                symbol: category.descriptor.symbol, tint: category.descriptor.tint)
                             Text(category.descriptor.label).lineLimit(1)
                             if let subtitle = subtitle(category) {
                                 Text(subtitle)
@@ -54,18 +54,5 @@ struct BackupCategorySelection: View {
         }
         .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-extension BackupCategory {
-    /// The pane each slice comes from, so the picker reads like the sidebar.
-    fileprivate var tileTint: TileTint {
-        switch self {
-        case .configuration: SettingsTab.general.tileTint
-        case .clipboard: SettingsTab.clipboard.tileTint
-        case .snippets: SettingsTab.snippets.tileTint
-        case .notes: SettingsTab.notes.tileTint
-        case .learning: SettingsTab.applications.tileTint
-        }
     }
 }
