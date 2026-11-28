@@ -97,8 +97,9 @@ embedded provisioning profile authorizes them. So a build claims them only when 
   A contributor's self-signed build is unchanged, and its iCloud Sync pane says it needs a signed
   build.
 - **Releases** pass `Tinycast/TinycastCloud.entitlements` and the channel's Developer ID profile,
-  committed in `Config/Profiles/` (a profile holds no secret). `verify-signature.sh` asserts the
-  profile, the `iCloud.<bundle id>` container, Production and production push.
+  committed in `Config/Profiles/` (a profile holds no secret). When a build claims iCloud,
+  `verify-signature.sh` asserts the profile, the `iCloud.<bundle id>` container, Production and
+  production push.
 - **The Dev build** signs with Apple Development and the Dev profile through a gitignored
   `Config/Local.xcconfig`, which every target's Debug configuration includes:
 

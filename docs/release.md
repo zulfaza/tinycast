@@ -101,8 +101,8 @@ requirement. Upstream's Developer ID scripts (`package-release.sh`, `sign-update
 `import-signing-identity.sh`) stay in `Scripts/` but no workflow runs them.
 
 The fork does not build with `TinycastCloud.entitlements`: a self-signed build gets no CloudKit
-container, so the workflow installs no provisioning profile and skips the CloudKit schema check, and
-iCloud Sync stays unavailable.
+container, so the workflow installs no provisioning profile, skips the CloudKit schema check and
+`verify-signature.sh` skips its iCloud checks, and iCloud Sync stays unavailable.
 
 Channel builds override `TINYCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
 The Dictation helper derives its own identifier with a `.dictation` suffix; signature verification
