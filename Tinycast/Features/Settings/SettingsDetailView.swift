@@ -10,6 +10,7 @@ struct SettingsDetailView: View {
             switch navigation.tab {
             case .general: GeneralSettingsView()
             case .customThemes: CustomThemeSettingsView()
+            case .iCloudSync: CloudSyncSettingsView()
             case .applications: ApplicationsSettingsView()
             case .systemSettings: SystemSettingsSettingsView()
             case .systemActions: SystemActionsSettingsView()

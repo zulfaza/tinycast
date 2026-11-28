@@ -2,35 +2,45 @@ import SwiftUI
 
 struct RaycastImportSelection: View {
     @Binding var selection: RaycastImportOptions
-
-    private struct Category: Identifiable {
+    struct Category: Identifiable {
         let option: RaycastImportOptions
         let symbol: String
+        let tint: IconTint
         let label: String
-        let tint: TileTint
         var id: Int { option.rawValue }
     }
 
-    private static let categories: [Category] = [
-        .init(option: .shortcuts, symbol: "command", label: String(localized: "Shortcuts"), tint: .gray),
-        .init(option: .favorites, symbol: "star.fill", label: String(localized: "Favorites"), tint: .yellow),
+    static let categories: [Category] = [
         .init(
-            option: .aliases, symbol: "character.cursor.ibeam", label: String(localized: "Aliases"), tint: .teal),
+            option: .shortcuts, symbol: "command", tint: SettingsTab.commands.tint,
+            label: String(localized: "Shortcuts")),
+        .init(option: .favorites, symbol: "star.fill", tint: .gray, label: String(localized: "Favorites")),
         .init(
-            option: .emojiSkinTone, symbol: "face.smiling.inverse", label: String(localized: "Emoji skin tone"),
-            tint: .yellow),
-        .init(option: .launchAtLogin, symbol: "power", label: String(localized: "Launch at login"), tint: .gray),
+            option: .aliases, symbol: "character.cursor.ibeam", tint: SettingsTab.commands.tint,
+            label: String(localized: "Aliases")),
         .init(
-            option: .menuBarVisibility, symbol: "menubar.rectangle", label: String(localized: "Menu-bar icon"),
-            tint: .gray),
+            option: .emojiSkinTone, symbol: SettingsTab.emoji.systemImage, tint: SettingsTab.emoji.tint,
+            label: String(localized: "Emoji skin tone")),
         .init(
-            option: .clipboardHistory, symbol: "doc.on.clipboard.fill", label: String(localized: "Clipboard history"),
-            tint: .brown),
-        .init(option: .snippets, symbol: "curlybraces", label: String(localized: "Snippets"), tint: .cyan),
-        .init(option: .quicklinks, symbol: Quicklink.sfSymbol, label: String(localized: "Quicklinks"), tint: .blue),
+            option: .launchAtLogin, symbol: "power", tint: .gray,
+            label: String(localized: "Launch at login")),
         .init(
-            option: .popToRoot, symbol: "arrow.uturn.backward", label: String(localized: "Pop to root"), tint: .gray),
-        .init(option: .compactMode, symbol: "macwindow", label: String(localized: "Compact mode"), tint: .pink)
+            option: .menuBarVisibility, symbol: "menubar.rectangle", tint: .gray,
+            label: String(localized: "Menu-bar icon")),
+        .init(
+            option: .clipboardHistory, symbol: SettingsTab.clipboard.systemImage,
+            tint: SettingsTab.clipboard.tint, label: String(localized: "Clipboard history")),
+        .init(
+            option: .snippets, symbol: SettingsTab.snippets.systemImage, tint: SettingsTab.snippets.tint,
+            label: String(localized: "Snippets")),
+        .init(
+            option: .quicklinks, symbol: Quicklink.sfSymbol, tint: SettingsTab.quicklinks.tint,
+            label: String(localized: "Quicklinks")),
+        .init(
+            option: .popToRoot, symbol: "arrow.uturn.backward", tint: .gray,
+            label: String(localized: "Pop to root")),
+        .init(
+            option: .compactMode, symbol: "macwindow", tint: .gray, label: String(localized: "Compact mode"))
     ]
 
     private static let columns = Array(

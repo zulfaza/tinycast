@@ -11,7 +11,19 @@ final class CustomThemeStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        theme = defaults.data(forKey: CustomThemeStorage.userDefaultsKey).flatMap { data in
+        theme = Self.stored(in: defaults)
+    }
+
+    /// Adopts a theme another process stored, so the palette repaints without a relaunch.
+    func reload() {
+        let stored = Self.stored(in: defaults)
+        guard stored != theme else { return }
+        theme = stored
+        revision += 1
+    }
+
+    private static func stored(in defaults: UserDefaults) -> CustomTheme? {
+        defaults.data(forKey: CustomThemeStorage.userDefaultsKey).flatMap { data in
             try? CustomThemeDocument.decode(data)
         }
     }
@@ -40,5 +52,4 @@ final class CustomThemeStore {
     func exportTheme() throws -> Data {
         try CustomThemeDocument(theme: editableTheme).encoded()
     }
-
 }
