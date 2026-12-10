@@ -3,8 +3,7 @@
 
 // The page title and meta description, shared by the layout and /llms.txt. Google truncates a
 // description near 160 characters, so `summary` is written to land under it rather than be cut.
-export const pageTitle =
-  "Tinycast: a native macOS launcher built for productivity";
+export const pageTitle = "Tinycast: a native, open source launcher for macOS";
 export const summary =
   "A lightweight, open source macOS launcher with app search, clipboard history, snippets, window management, your own AI keys and Raycast extensions.";
 
@@ -25,7 +24,7 @@ export const site = {
   // per-asset cap lives here instead of `public/` — see website/README.md.
   cdn: "https://cdn.tinycast.dev",
   // Shown only until the build-time release lookup resolves, and if it fails.
-  fallbackVersion: "v0.9.7",
+  fallbackVersion: "v0.19.1",
   platform: "macOS 26+",
   license: "AGPL-3.0",
   licenseUrl: "https://github.com/abue-ammar/tinycast/blob/main/LICENSE",
@@ -37,23 +36,18 @@ export const site = {
 
 // The hero, in as few words as possible — headline plus one punchy line.
 export const hero = {
-  // Two lines, the break between the two sentences at every width. The first
-  // line opens on each of `swap` in turn, once, and settles on the first, so it
-  // ends as written; none is wider than "Everything", so the line never rewraps.
   // The second line ends bare, because the hero draws a caret after it.
   headline: {
-    swap: ["Everything", "Every app", "Every file", "Every clip", "Every note"],
-    rest: "on your Mac.",
+    first: "Everything on your Mac.",
     second: "One keystroke away",
   },
-  sub: "A native macOS launcher built for productivity. Fast, lightweight, and open source, with no account and no telemetry.",
+  sub: "A native, open source launcher for your Mac. It needs no account and sends no telemetry.",
   // The mono line under the buttons. Each fact is stated in the docs.
   facts: ["Under 100 MB of memory", "Zero dependencies", "Free & open source"],
 } as const;
 
 export const nav = [
   { label: "Features", href: "/#features" },
-  { label: "Privacy", href: "/#privacy" },
   { label: "Docs", href: "/docs" },
   { label: "Changelog", href: "/changelog" },
 ] as const;
@@ -61,28 +55,6 @@ export const nav = [
 // The hero's line. Every other channel lives in docs/install.md, which is
 // where both install CTAs point.
 export const brewInstallCommand = "brew install --cask tinycast";
-
-// The logo wall under the hero, in render order. The track starts at the first
-// entry with the left edge under the mask, so the two least-known names lead
-// and the ones worth reading land mid-viewport on load.
-export const companies = [
-  "voidzero",
-  "bytedance",
-  "apple",
-  "google",
-  "microsoft",
-  "openai",
-  "anthropic",
-  "stripe",
-  "cloudflare",
-  "github",
-  "samsung",
-  "alibaba",
-  "oracle",
-  "redhat",
-] as const;
-
-export type Company = (typeof companies)[number];
 
 export type Badge = {
   href: string;

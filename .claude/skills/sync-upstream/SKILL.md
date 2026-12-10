@@ -50,8 +50,9 @@ For each conflicted file, read both sides and the upstream commit that caused it
 - **Overlap** (both sides changed the same behaviour): stop and ask the user with
   `AskUserQuestion`, one question per decision, with the fork and upstream behaviour in each option.
 
-Also check for upstream-wide renames (for example test harness names) that fork-only files must
-follow. Rename the fork files to match and update `Scripts/run-tests.sh` and `docs/testing.md`.
+Also check for upstream-wide renames (for example test suite names) that fork-only files must
+follow. Rename the fork files to match, port fork-only tests into the `TinycastTests` suites, and
+update `docs/testing.md`.
 
 ## 4. Resolve and verify
 
@@ -64,12 +65,13 @@ git add -A
 xcodegen generate                      # commit project.pbxproj if it changed
 xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug build 2>&1 \
   | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' | sort -u
-./Scripts/run-tests.sh
+xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast \
+  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData -quiet
 ./Scripts/lint.sh
 grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/   # must be empty
 ```
 
-Run each fork-only or renamed harness by name too (`./Scripts/run-tests.sh <Name>`). If strings
+Run each fork-only or renamed suite by name too (`-only-testing:TinycastTests/<Name>`). If strings
 changed, run `./Scripts/sync-strings.sh`.
 
 ## 5. Commit, push, PR

@@ -374,7 +374,7 @@ private struct PopoverMenuRow: View {
                     case .asset(let name):
                         Image(name)
                             .resizable()
-                            .aspectRatio(contentMode: .fit)
+                            .scaledToFit()
                             .foregroundStyle(
                                 item.isDestructive
                                     ? Theme.Colors.destructive : Theme.Colors.textSecondary)
