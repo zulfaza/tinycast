@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { Footer } from "../../components/footer";
 import { Nav } from "../../components/nav";
 import { SupportFlow } from "../../components/support/support-flow";
-import { SupporterCount } from "../../components/support/supporter-count";
 import { ogImage } from "../../data/site";
 import { supportHero } from "../../data/support";
 
 const description =
-  "Enjoying Tinycast? Buy the wallpaper pack and get an exclusive Discord role, or support Tinycast with crypto. Tinycast remains free and open source.";
+  "Buy the Tinycast wallpaper pack and get a Discord role, or send crypto. Tinycast stays free and open source.";
 
 export const metadata: Metadata = {
   title: "Enjoying Tinycast?",
@@ -39,7 +38,6 @@ function Intro() {
       >
         {supportHero.intro}
       </p>
-      <SupporterCount />
     </header>
   );
 }

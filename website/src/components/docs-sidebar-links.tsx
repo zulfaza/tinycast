@@ -1,12 +1,15 @@
 import { SidebarTrigger } from "fumadocs-ui/components/sidebar/base";
-import { PanelLeft, Star } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { SidebarRight01Icon, StarIcon } from "@hugeicons/core-free-icons";
 import { site } from "../data/site";
 import { cn } from "../lib/cn";
 import { starCount } from "../lib/version";
 import { DiscordLogo, GitHubLogo, SupportIcon } from "./ui/icon";
 import { iconButtonClass } from "./ui/icon-button";
 import { Link } from "./ui/link";
+import { StarCount } from "./ui/star-count";
 import { SiteBrand } from "./ui/site-brand";
+import { ThemeToggle } from "./ui/theme-toggle";
 
 const tileClass =
   "flex h-8 items-center justify-center gap-1.5 rounded-lg text-small text-fg-muted shadow-line transition-[color,background-color,box-shadow] hover:bg-tint/5 hover:text-fg hover:shadow-line-hover";
@@ -26,16 +29,14 @@ export async function DocsSidebarLinks() {
           href={site.repo}
           target="_blank"
           rel="noreferrer"
-          aria-label={
-            stars ? `${stars} stars on GitHub` : "View source on GitHub"
-          }
+          aria-label={stars ? undefined : "View source on GitHub"}
           className={tileClass}
         >
           <GitHubLogo size={15} />
           {stars ? (
             <span className="inline-flex items-center gap-1 font-mono text-caption">
-              <Star size={12} aria-hidden="true" />
-              {stars}
+              <HugeiconsIcon icon={StarIcon} size={12} aria-hidden="true" />
+              <StarCount initial={stars} />
             </span>
           ) : (
             "GitHub"
@@ -55,6 +56,16 @@ export async function DocsSidebarLinks() {
   );
 }
 
+// Fumadocs renders the sidebar footer at the foot of both the desktop sidebar and the phone drawer.
+export function DocsSidebarFooter() {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-small text-fg-muted">Appearance</span>
+      <ThemeToggle className="-mr-1.5" />
+    </div>
+  );
+}
+
 // The phone drawer's header restates the nav bar, so the logo and toggle hold still on open.
 // It cancels the drawer's 16px padding to sit flush; the desktop sidebar has its own title.
 function DrawerHeader() {
@@ -65,7 +76,7 @@ function DrawerHeader() {
         aria-label="Close the menu"
         className={cn(iconButtonClass, "-mr-2")}
       >
-        <PanelLeft size={18} />
+        <HugeiconsIcon icon={SidebarRight01Icon} size={18} />
       </SidebarTrigger>
     </div>
   );

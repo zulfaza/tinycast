@@ -1,4 +1,5 @@
-import { Star } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { StarIcon } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 import { nav, site } from "../data/site";
 import { cn } from "../lib/cn";
@@ -10,7 +11,7 @@ import { DiscordLogo, GitHubLogo, SupportIcon } from "./ui/icon";
 import { iconButtonClass } from "./ui/icon-button";
 import { Link } from "./ui/link";
 import { SiteBrand } from "./ui/site-brand";
-import { ThemeSwitch } from "./ui/theme-toggle";
+import { StarCount } from "./ui/star-count";
 
 // One thin bar on a hairline, see-through over the hero and glass once the page
 // scrolls. Phones get the docs bar's search and drawer, so both bars match.
@@ -42,8 +43,6 @@ export function Nav() {
           <DocsSearchButton />
           <DocsSidebarButton />
         </div>
-        {/* Hidden while the site is dark only. */}
-        <ThemeSwitch className="hidden" />
       </NavFrame>
       {/* Outside the header: its backdrop filter would pin a fixed drawer to the bar. */}
       <SiteMenuDrawer banner={<DocsSidebarLinks />} />
@@ -103,7 +102,7 @@ export async function GitHubLink() {
       href={site.repo}
       target="_blank"
       rel="noreferrer"
-      aria-label={stars ? `${stars} stars on GitHub` : "View source on GitHub"}
+      aria-label={stars ? undefined : "View source on GitHub"}
       title="View source on GitHub"
       className={
         stars
@@ -114,8 +113,8 @@ export async function GitHubLink() {
       <GitHubLogo size={18} />
       {stars && (
         <span className="inline-flex items-center gap-1 font-mono text-caption">
-          <Star size={12} aria-hidden="true" />
-          {stars}
+          <HugeiconsIcon icon={StarIcon} size={12} aria-hidden="true" />
+          <StarCount initial={stars} />
         </span>
       )}
     </a>
