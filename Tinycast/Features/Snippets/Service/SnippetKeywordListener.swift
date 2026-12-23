@@ -126,10 +126,10 @@ final class SnippetKeywordListener: HealthCheckable {
     /// The keystroke buffer: the tap callback mutates it per event, so it stays untracked.
     @ObservationIgnored private var policy = SnippetKeywordPolicy()
     @ObservationIgnored private var excludedBundleIDs = Set<String>()
-    @ObservationIgnored private var onUserActivity: (() -> Void)?
+    @ObservationIgnored private var cancelExpansion: (() -> Void)?
     @ObservationIgnored
     private var onMatch: ((StoredSnippet.ID, String, Int, InjectionTarget?) -> Void)?
-    @ObservationIgnored private var matchTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var matchTask: Task<Void, Never>?
     var isPromptingForArguments = false {
         didSet { clearBuffer() }
     }
@@ -181,10 +181,10 @@ final class SnippetKeywordListener: HealthCheckable {
     }
 
     func start(
-        onUserActivity: @escaping () -> Void,
+        cancelExpansion: @escaping () -> Void,
         onMatch: @escaping (StoredSnippet.ID, String, Int, InjectionTarget?) -> Void
     ) {
-        self.onUserActivity = onUserActivity
+        self.cancelExpansion = cancelExpansion
         self.onMatch = onMatch
         installObserversIfNeeded()
         healthTicker?.subscribe(self)
@@ -192,19 +192,19 @@ final class SnippetKeywordListener: HealthCheckable {
     }
 
     func stop() {
-        matchTask?.cancel()
-        matchTask = nil
-        onUserActivity = nil
+        clearBuffer()
+        cancelExpansion = nil
         onMatch = nil
         healthTicker?.unsubscribe(self)
         observers.removeAll()
-        policy.reset()
         tapController.tearDown()
         sessionActive = true
         status = .off
     }
 
     func clearBuffer() {
+        matchTask?.cancel()
+        matchTask = nil
         policy.reset()
     }
 
@@ -213,17 +213,17 @@ final class SnippetKeywordListener: HealthCheckable {
         guard !isPromptingForArguments else { return }
         matchTask?.cancel()
         matchTask = nil
-        onUserActivity?()
+        cancelExpansion?()
     }
 
     func healthCheck() {
-        if secureEventInputEnabled() { policy.reset() }
+        if secureEventInputEnabled() { clearBuffer() }
         syncTapPresence()
     }
 
     private var isRequested: Bool { onMatch != nil }
 
-    /// A listen-only tap needs the Accessibility grant and nothing else.
+    /// A keyword is useful only if Tinycast can also deliver the expansion.
     private var hasAccessibility: Bool { accessibilityTrusted() }
 
     private func installObserversIfNeeded() {
@@ -272,7 +272,8 @@ final class SnippetKeywordListener: HealthCheckable {
         case .reenable:
             reenableTap()
         case .tearDown:
-            policy.reset()
+            clearBuffer()
+            cancelExpansion?()
             tapController.tearDown()
         }
         status = lifecycleDecision().status
@@ -305,7 +306,8 @@ final class SnippetKeywordListener: HealthCheckable {
     }
 
     private func reenableTap() {
-        policy.reset()
+        clearBuffer()
+        cancelExpansion?()
         guard tapController.reenable() else {
             tapController.tearDown()
             installTapIfNeeded()
@@ -314,7 +316,7 @@ final class SnippetKeywordListener: HealthCheckable {
     }
 
     fileprivate func tapWasDisabled() {
-        policy.reset()
+        clearBuffer()
         syncTapPresence()
     }
 

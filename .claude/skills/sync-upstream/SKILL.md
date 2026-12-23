@@ -62,7 +62,6 @@ Then run the AGENTS.md "Before you finish" list:
 ```sh
 rg -n '^(<<<<<<<|=======|>>>>>>>)' -- Tinycast Tests Scripts docs   # must be empty
 git add -A
-xcodegen generate                      # commit project.pbxproj if it changed
 xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug build 2>&1 \
   | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' | sort -u
 xcodebuild test -project Tinycast.xcodeproj -scheme Tinycast \

@@ -1,3 +1,4 @@
+import ClipboardCore
 import Foundation
 
 /// Runs one `ClipboardTextHelper` per item, so Vision's allocations leave with the child process.
@@ -12,23 +13,21 @@ nonisolated enum ClipboardTextWorker {
     /// The read loop and the exit wait block, so they stay off the cooperative pool.
     private static let queue = DispatchQueue(
         label: "com.tinycast.clipboard-text", qos: .background, attributes: .concurrent)
-    static let executable = Bundle.main.bundleURL.appendingPathComponent(
-        "Contents/Helpers/ClipboardTextHelper")
 
     static func extract(_ item: ClipboardItem) async throws -> String {
         guard let path = item.imagePath ?? item.filePath else { return "" }
         let kind = item.kind == .image ? ClipboardFileKind.image : ClipboardFileKind.of(path: path)
         guard kind == .image || kind == .pdf else { return "" }
-        return try await extract(at: URL(fileURLWithPath: path), isPDF: kind == .pdf, executable: executable)
+        return try await extract(
+            at: URL(fileURLWithPath: path), isPDF: kind == .pdf, executable: HelperExecutable.clipboard)
     }
 
     static func extractQR(_ item: ClipboardItem) async throws -> [ClipboardQRPayload] {
         guard let path = item.imagePath ?? item.filePath else { return [] }
         let kind = item.kind == .image ? ClipboardFileKind.image : ClipboardFileKind.of(path: path)
         guard kind == .image else { return [] }
-        let executable = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/ClipboardTextHelper")
         let data = try await extractRaw(
-            arguments: ["qr", URL(fileURLWithPath: path).path], executable: executable,
+            arguments: ["qr", URL(fileURLWithPath: path).path], executable: HelperExecutable.clipboard,
             timeout: .seconds(60), maximumBytes: maximumQROutputBytes)
         return try JSONDecoder().decode([ClipboardQRPayload].self, from: data)
     }

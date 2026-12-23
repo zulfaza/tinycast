@@ -5,36 +5,43 @@ enum Paster {
     /// Stamped on Tinycast's own synthetic keystrokes so the snippet keyword tap can skip them.
     static let tinycastEventTag: Int64 = 0x54494E59
 
-    /// Write the item and paste it into `previousApp`, activating it so ⌘V lands there.
+    /// Covers the gap between `activate()` returning and the target app accepting a keystroke.
+    private static let activationDelay: TimeInterval = 0.08
+
+    /// Shorter: no activation to wait on, only the pasteboard write reaching the target's process.
+    private static let directPostDelay: TimeInterval = 0.05
+
+    enum Delivery {
+        case activate(delay: TimeInterval = activationDelay)
+        case inPlace
+    }
+
     @MainActor @discardableResult
     static func paste(
-        _ item: ClipboardItem, store: ClipboardStore, previousApp: NSRunningApplication?
+        _ item: ClipboardItem, store: ClipboardStore, into target: InjectionTarget?
     ) -> Bool {
-        guard write(item, store: store) else { return false }
-        store.promote(item)
-        previousApp?.activate()
-        scheduleCommandV(after: .milliseconds(80))
+        guard copy(item, store: store) else { return false }
+        pasteContents(into: target)
         return true
     }
 
     @MainActor @discardableResult
     static func pasteAs(
-        _ representation: ClipboardRepresentation, item: ClipboardItem,
-        store: ClipboardStore, previousApp: NSRunningApplication?
+        _ representation: ClipboardRepresentation, item: ClipboardItem, store: ClipboardStore,
+        into target: InjectionTarget?, delivery: Delivery = .activate()
     ) -> Bool {
         guard write(representation, item: item, store: store) else { return false }
-        previousApp?.activate()
-        scheduleCommandV(after: .milliseconds(80))
+        pasteContents(into: target, delivery: delivery)
         return true
     }
 
     /// Paste only the item's text, so a file arrives as its path and the receiver's style applies.
     @MainActor @discardableResult
     static func pastePlainText(
-        _ item: ClipboardItem, store: ClipboardStore, previousApp: NSRunningApplication?
+        _ item: ClipboardItem, store: ClipboardStore, into target: InjectionTarget?
     ) -> Bool {
         guard let text = item.plainText else { return false }
-        pasteString(text, previousApp: previousApp)
+        pasteString(text, into: target)
         store.promote(item)
         return true
     }
@@ -64,36 +71,22 @@ enum Paster {
         return pb.setString(text, forType: .string)
     }
 
-    /// String counterpart of `paste`, marker-stamped so the text doesn't re-enter history.
     @MainActor
-    static func pasteString(_ text: String, previousApp: NSRunningApplication?) {
-        writeString(text)
-        previousApp?.activate()
-        scheduleCommandV(after: .milliseconds(80))
+    static func pasteString(
+        _ text: String, into target: InjectionTarget?, delivery: Delivery = .activate()
+    ) {
+        copyString(text)
+        pasteContents(into: target, delivery: delivery)
     }
 
     @MainActor
-    static func pasteFile(_ url: URL, previousApp: NSRunningApplication?) {
+    static func pasteFile(_ url: URL, into target: InjectionTarget?) {
         PasteboardFiles.write(url, to: .general)
-        previousApp?.activate()
-        scheduleCommandV(after: .milliseconds(80))
+        pasteContents(into: target)
     }
 
     @MainActor
     static func copyString(_ text: String) {
-        writeString(text)
-    }
-
-    /// String counterpart of `pasteInPlace`; the palette stays frontmost.
-    @MainActor
-    static func pasteStringInPlace(_ text: String, into app: NSRunningApplication?) {
-        writeString(text)
-        guard let pid = app?.processIdentifier else { return }
-        scheduleCommandV(after: .milliseconds(50), toPid: pid)
-    }
-
-    @MainActor
-    private static func writeString(_ text: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.declareTypes([.string, ClipboardManager.internalType], owner: nil)
@@ -101,28 +94,51 @@ enum Paster {
         pb.setData(Data(), forType: ClipboardManager.internalType)
     }
 
-    /// Paste into `app` without activating or promoting, so the palette and its rows hold still.
-    @MainActor @discardableResult
-    static func pasteInPlace(
-        _ item: ClipboardItem, store: ClipboardStore, into app: NSRunningApplication?
-    ) -> Bool {
-        guard write(item, store: store) else { return false }
-        if let pid = app?.processIdentifier {
-            scheduleCommandV(after: .milliseconds(50), toPid: pid)
+    /// A nonactivating editor can own the caret while another app is frontmost.
+    @MainActor
+    static func pasteContents(
+        into target: InjectionTarget?, delivery: Delivery = .activate(),
+        on board: NSPasteboard = .general,
+        canPost: @escaping @MainActor (NSRunningApplication, Bool) -> Bool = canSendCommand,
+        post: @escaping @MainActor (pid_t) -> Bool = postCommandV,
+        completion: (@MainActor (Bool, Int) -> Void)? = nil
+    ) {
+        let count = board.changeCount
+        if let editor = target?.ownEditor {
+            let ready =
+                editor.isEditable && editor.window?.isVisible == true
+                && editor.window?.firstResponder === editor
+            if ready { editor.paste(nil) }
+            completion?(ready, count)
+            return
         }
-        return true
-    }
-
-    @MainActor @discardableResult
-    static func pasteAsInPlace(
-        _ representation: ClipboardRepresentation, item: ClipboardItem, store: ClipboardStore,
-        into app: NSRunningApplication?
-    ) -> Bool {
-        guard write(representation, item: item, store: store) else { return false }
-        if let pid = app?.processIdentifier {
-            scheduleCommandV(after: .milliseconds(50), toPid: pid)
+        guard let app = target?.externalApp, canPost(app, true) else {
+            completion?(false, count)
+            return
         }
-        return true
+        let pid = app.processIdentifier
+        let delay: TimeInterval
+        switch delivery {
+        case .activate(let interval):
+            app.activate()
+            delay = interval
+        case .inPlace:
+            delay = directPostDelay
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard board.changeCount == count, !app.isTerminated,
+                NSRunningApplication(processIdentifier: pid) == app, canPost(app, false)
+            else {
+                completion?(false, count)
+                return
+            }
+            if case .activate = delivery, NSWorkspace.shared.frontmostApplication != app {
+                completion?(false, count)
+                return
+            }
+            let posted = post(pid)
+            completion?(posted, count)
+        }
     }
 
     /// Whether anything was written; a vanished item leaves the pasteboard untouched.
@@ -177,47 +193,37 @@ enum Paster {
         return true
     }
 
-    /// Synthesize ⌘V, to `pid` alone when given, else through the system tap.
-    @MainActor
-    static func postCommandV(toPid pid: pid_t? = nil) {
-        postCommand(key: CGKeyCode(kVK_ANSI_V), toPid: pid)
+    private static func canSendCommand(to app: NSRunningApplication, prompt: Bool) -> Bool {
+        !IsSecureEventInputEnabled() && Permissions.canControl(app, prompt: prompt)
     }
 
     @MainActor
-    private static func scheduleCommandV(after delay: Duration, toPid pid: pid_t? = nil) {
-        Task {
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            postCommandV(toPid: pid)
-        }
+    static func postCommandV(toPid pid: pid_t) -> Bool {
+        postCommand(key: CGKeyCode(kVK_ANSI_V), toPid: pid)
     }
 
     /// Synthesize ⌘C, for reading a selection an app will not surface over Accessibility.
     @MainActor
-    static func postCommandC(toPid pid: pid_t? = nil) {
+    static func postCommandC(toPid pid: pid_t) -> Bool {
         postCommand(key: CGKeyCode(kVK_ANSI_C), toPid: pid)
     }
 
     @MainActor
-    private static func postCommand(key: CGKeyCode, toPid pid: pid_t?) {
-        guard Permissions.ensureAccessibility() else { return }
+    private static func postCommand(key: CGKeyCode, toPid pid: pid_t) -> Bool {
+        guard !IsSecureEventInputEnabled() else { return false }
         let source = CGEventSource(stateID: .combinedSessionState)
 
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
             let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
-        else { return }
+        else { return false }
 
         down.flags = .maskCommand
         up.flags = .maskCommand
         down.setIntegerValueField(.eventSourceUserData, value: tinycastEventTag)
         up.setIntegerValueField(.eventSourceUserData, value: tinycastEventTag)
 
-        if let pid {
-            down.postToPid(pid)
-            up.postToPid(pid)
-        } else {
-            down.post(tap: .cghidEventTap)
-            up.post(tap: .cghidEventTap)
-        }
+        down.postToPid(pid)
+        up.postToPid(pid)
+        return true
     }
 }

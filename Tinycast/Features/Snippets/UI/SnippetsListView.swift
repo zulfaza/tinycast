@@ -96,8 +96,7 @@ private struct SnippetRow: View {
 
     var body: some View {
         HStack(spacing: metrics.spacing.lg) {
-            IconTile(symbol: "curlybraces", tint: SettingsTab.snippets.tint, extent: IconCache.appIconBody)
-                .frame(width: metrics.size.resultRowIcon, height: metrics.size.resultRowIcon)
+            ResultRowSymbol(name: CommandID.searchSnippets.sfSymbol)
             VStack(alignment: .leading, spacing: metrics.spacing.xxs) {
                 Text(record.snippet.name)
                     .font(metrics.typography.rowTitle)
