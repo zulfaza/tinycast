@@ -1,3 +1,4 @@
+import ClipboardCore
 import Foundation
 import Observation
 import Testing
@@ -528,7 +529,7 @@ struct ClipboardTests {
         let store = history.store
         history.add("QR source")
         let item = try history.row("QR source")
-        let payloads = [Tinycast.ClipboardQRPayload(value: "https://tinycast.app", isURL: false)]
+        let payloads = [ClipboardQRPayload(value: "https://tinycast.app", isURL: false)]
 
         #expect(store.setQRCodes(payloads, for: item, generation: store.extractionGeneration))
 
@@ -548,7 +549,7 @@ struct ClipboardTests {
 
         store.remove(item)
 
-        #expect(!store.setQRCodes([Tinycast.ClipboardQRPayload(value: "orphan")], for: item, generation: generation))
+        #expect(!store.setQRCodes([ClipboardQRPayload(value: "orphan")], for: item, generation: generation))
     }
 
     @Test func droppingReferencedFileRowsNeverDeletesTheFile() throws {

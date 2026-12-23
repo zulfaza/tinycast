@@ -1,3 +1,4 @@
+import ClipboardCore
 import Foundation
 
 /// A clip in portable form: not `ClipboardItem`, whose `imagePath` names a file on one Mac.

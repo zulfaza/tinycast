@@ -229,17 +229,6 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
         await refresh()
     }
 
-    /// Scanned off-main: it reads a manifest per directory, and a full Raycast install is dozens.
-    func raycastImportCandidates() async -> [RaycastImportCandidate] {
-        let candidates = await Task.detached(priority: .userInitiated) {
-            ExtensionCatalog.importableFromRaycast()
-        }.value
-        let have = Set(installed.map(\.manifest.name))
-        return candidates.map {
-            RaycastImportCandidate(installed: $0, isInstalled: have.contains($0.manifest.name))
-        }
-    }
-
     func install(
         _ listing: ExtensionListing,
         onProgress: @Sendable @escaping (ExtensionInstaller.Progress) -> Void
@@ -393,14 +382,6 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
         return (owner, command)
     }
 
-    func run(_ entry: AppEntry, arguments: [String: String] = [:]) async {
-        guard let (owner, command) = resolve(entry) else {
-            state = .failed(ExtensionLaunchError.unknownCommand(entry.id).localizedDescription)
-            return
-        }
-        await run(owner, command: command, arguments: arguments)
-    }
-
     func run(
         _ owner: InstalledExtension, command: ExtensionCommand, arguments: [String: String] = [:],
         fallbackText: String? = nil, launchType: ExtensionLaunchType = .userInitiated,
@@ -551,12 +532,6 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
         if !enabled { commandMetadata.clearBackgroundError(extension: name, command: command) }
         publishLauncherEntries()
         restartBackgroundLoop()
-    }
-
-    func menuBarIsEnabled(_ reference: ExtensionCommandRef) -> Bool {
-        commandMetadata.metadata(
-            extension: reference.extensionName, command: reference.commandName
-        ).menuBarEnabled
     }
 
     /// Switching one on runs it: the item it draws is whatever that run renders.
@@ -917,8 +892,10 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
     var activeLaunchType: ExtensionLaunchType {
         backgroundSessionID != nil ? .background : .userInitiated
     }
-    var pasteTarget: NSRunningApplication? { coordinator?.pasteTarget }
+    var targetApp: NSRunningApplication? { coordinator?.targetApp }
     var applicationURLs: [URL] { coordinator?.applicationURLs ?? [] }
+
+    func dismissForPaste() -> InjectionTarget? { coordinator?.dismissForPaste() }
 
     func closeMainWindow(clearRootSearch: Bool) {
         coordinator?.closeMainWindow()
